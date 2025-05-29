@@ -6,7 +6,7 @@
 /*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/05/28 17:06:20 by paboute           #+#    #+#             */
-/*   Updated: 2025/05/29 12:04:32 by paboute          ###   ########.fr       */
+/*   Updated: 2025/05/29 12:30:41 by paboute          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -35,8 +35,6 @@ typedef struct s_data
 	int				finish_eat;
 	long			time_start;
 	pthread_mutex_t	write_mutex;
-	pthread_mutex_t	death_mutex;
-	pthread_mutex_t	meal_mutex;
 	pthread_mutex_t	*forks;
 }	t_data;
 
