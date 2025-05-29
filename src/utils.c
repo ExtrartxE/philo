@@ -1,0 +1,64 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   utils.c                                            :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/05/28 17:07:30 by paboute           #+#    #+#             */
+/*   Updated: 2025/05/28 17:07:32 by paboute          ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
+#include "philo.h"
+
+void	print_message(t_philo *philo, char *message)
+{
+	long	time;
+
+	pthread_mutex_lock(&philo->data->write_mutex);
+	if (!philo->data->is_finish)
+	{
+		time = get_time() - philo->data->time_start;
+		printf("%ld %d %s\n", time, philo->id + 1, message);
+	}
+	pthread_mutex_unlock(&philo->data->write_mutex);
+}
+
+long	get_time(void)
+{
+	struct timeval	tv;
+	long			ms;
+
+	gettimeofday(&tv, NULL);
+	ms = tv.tv_sec * 1000;
+	ms += tv.tv_usec / 1000;
+	return (ms);
+}
+
+int	ft_atoi(char *str)
+{
+	int	i;
+	int	result;
+
+	i = 0;
+	result = 0;
+	while (str[i] == ' ' || str[i] == '\t')
+		i++;
+	while (str[i] >= '0' && str[i] <= '9')
+	{
+		result = result * 10;
+		result += str[i] - '0';
+		i++;
+	}
+	return (result);
+}
+
+void	ft_break(int ms)
+{
+	long	start;
+
+	start = get_time();
+	while (get_time() - start < ms)
+		usleep(100);
+}

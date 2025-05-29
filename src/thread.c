@@ -1,0 +1,76 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   thread.c                                           :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/05/28 17:20:00 by paboute           #+#    #+#             */
+/*   Updated: 2025/05/29 12:14:52 by paboute          ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
+#include "philo.h"
+
+void	wait_all_threads(t_data *data, t_philo *philo)
+{
+	int	i;
+
+	i = 0;
+	while (i < data->nb_philo)
+	{
+		pthread_join(philo[i].thread_id, NULL);
+		i++;
+	}
+	i = 0;
+	while (i < data->nb_philo)
+	{
+		pthread_join(philo[i].thread_check_id, NULL);
+		i++;
+	}
+}
+
+void	*supervising_death(void *arg)
+{
+	t_philo	*philo;
+
+	philo = (t_philo *)arg;
+	while (!philo->data->is_finish)
+	{
+		if (get_time() - philo->save_time_eat > philo->data->ttdie)
+		{
+			print_message(philo, "died");
+			philo->data->is_finish = 1;
+			break ;
+		}
+		ft_break(1);
+	}
+	return (NULL);
+}
+
+int	create_threads(t_data *data, t_philo *philo)
+{
+	int	i;
+
+	i = 0;
+	while (i < data->nb_philo)
+	{
+		if (pthread_create(&philo[i].thread_id,
+				NULL, action_of_philo, &philo[i]) != 0)
+		{
+			printf("Error: Failed to create thread for philosopher %d\n", i);
+			return (1);
+		}
+		i++;
+	}
+	i = 0;
+	while (i < data->nb_philo)
+	{
+		if (pthread_create(&philo[i].thread_check_id,
+				NULL, supervising_death, &philo[i]) != 0)
+			return (1);
+		i++;
+	}
+	wait_all_threads(data, philo);
+	return (0);
+}

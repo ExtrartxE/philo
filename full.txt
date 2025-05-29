@@ -1,0 +1,567 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   philo.h                                            :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/05/28 17:06:20 by paboute           #+#    #+#             */
+/*   Updated: 2025/05/28 17:46:35 by paboute          ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
+#ifndef PHILO_H
+# define PHILO_H
+
+# include <stdio.h>
+# include <stdlib.h>
+# include <unistd.h>
+# include <pthread.h>
+# include <string.h>
+# include <sys/time.h>
+
+# define DIED 0
+# define EAT 1
+# define OTHER 2
+
+typedef struct s_data
+{
+	int				nb_philo;
+	int				ttdie;
+	int				tteat;
+	int				ttsleep;
+	int				nb_must_eat;
+	int				is_finish;
+	int				finish_eat;
+	long			time_start;
+	pthread_mutex_t	write_mutex;
+	pthread_mutex_t	*forks;
+}	t_data;
+
+typedef struct s_philo
+{
+	int				id;
+	int				nb_meal;
+	long			save_time_eat;
+	pthread_t		thread_id;
+	pthread_t		thread_check_id;
+	pthread_mutex_t	*left_fork_mutex;
+	pthread_mutex_t	*right_fork_mutex;
+	t_data			*data;
+}	t_philo;
+
+// init_philo.c
+int		init_philo(t_data *data, t_philo **philo);
+
+// init.c
+int		init_data(t_data *data);
+
+// parsing.c
+int		parse_args(int argc, char **argv, t_data *data);
+
+// philo_action.c
+void	*action_of_philo(void *arg);
+void	sleep_and_think(t_philo *philo);
+int		eat(t_philo *philo);
+//thread.c 
+int		create_threads(t_data *data, t_philo *philo);
+void	wait_all_threads(t_data *data, t_philo *philo);
+void	*supervising_death(void *arg);
+
+// utils.c
+int		ft_atoi(char *str);
+long	get_time(void);
+void	ft_break(int ms);
+void	print_message(t_philo *philo, char *message);
+
+#endif
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   eat.c                                              :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/05/28 17:06:07 by paboute           #+#    #+#             */
+/*   Updated: 2025/05/28 17:06:09 by paboute          ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
+#include "philo.h"
+
+static int	take_forks(t_philo *philo)
+{
+	pthread_mutex_lock(philo->left_fork_mutex);
+	print_message(philo, "has taken a fork");
+	pthread_mutex_lock(philo->right_fork_mutex);
+	print_message(philo, "has taken a fork");
+	return (0);
+}
+
+static void	release_forks(t_philo *philo)
+{
+	pthread_mutex_unlock(philo->left_fork_mutex);
+	pthread_mutex_unlock(philo->right_fork_mutex);
+}
+
+int	eat(t_philo *philo)
+{
+	take_forks(philo);
+	print_message(philo, "is eating");
+	philo->save_time_eat = get_time();
+	ft_break(philo->data->tteat);
+	philo->nb_meal++;
+	release_forks(philo);
+	if (philo->data->nb_must_eat != -1
+		&& philo->nb_meal >= philo->data->nb_must_eat)
+	{
+		philo->data->finish_eat++;
+		if (philo->data->finish_eat >= philo->data->nb_philo)
+			philo->data->is_finish = 1;
+	}
+	return (0);
+}
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   init.c                                             :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/05/28 17:03:46 by paboute           #+#    #+#             */
+/*   Updated: 2025/05/28 17:54:47 by paboute          ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
+#include "philo.h"
+
+static int	init_and_write_mutex(t_data *data)
+{
+	data->is_finish = 0;
+	data->finish_eat = 0;
+	data->time_start = get_time();
+	if (pthread_mutex_init(&data->write_mutex, NULL) != 0)
+	{
+		printf("Error: Failed to initialize write mutex\n");
+		return (1);
+	}
+	return (0);
+}
+
+static int	allocate_memory_forks(t_data *data)
+{
+	data->forks = malloc(sizeof(pthread_mutex_t) * data->nb_philo);
+	if (!data->forks)
+	{
+		printf("Error : Failed to allocate memory for forks\n");
+		return (1);
+	}
+	return (0);
+}
+
+static void	clean_forks_if_error(t_data *data, int last_initialized)
+{
+	int	i;
+
+	i = last_initialized;
+	while (i >= 0)
+	{
+		pthread_mutex_destroy(&data->forks[i]);
+		i--;
+	}
+	free(data->forks);
+}
+
+static int	init_fork_mutex(t_data *data)
+{
+	int	i;
+
+	i = 0;
+	while (i < data->nb_philo)
+	{
+		if (pthread_mutex_init(&data->forks[i], NULL) != 0)
+		{
+			printf("Error: Failed to init fork mutex %d\n", i);
+			clean_forks_if_error(data, i - 1);
+			return (1);
+		}
+		i++;
+	}
+	return (0);
+}
+
+int	init_data(t_data *data)
+{
+	data->is_finish = 0;
+	data->finish_eat = 0;
+	data->time_start = get_time();
+	if (init_and_write_mutex(data) != 0)
+		return (1);
+	if (allocate_memory_forks(data) != 0)
+	{
+		pthread_mutex_destroy(&data->write_mutex);
+		return (1);
+	}
+	if (init_fork_mutex(data) != 0)
+	{
+		pthread_mutex_destroy(&data->write_mutex);
+		return (1);
+	}
+	return (0);
+}
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   init_philo.c                                       :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/05/28 17:06:02 by paboute           #+#    #+#             */
+/*   Updated: 2025/05/28 17:06:05 by paboute          ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
+#include "philo.h"
+
+static int	allocate_philosophers(t_data *data, t_philo **philo)
+{
+	*philo = malloc(sizeof(t_philo) * data->nb_philo);
+	if (!*philo)
+	{
+		printf("Error : Failed to allocate memory for philosophers\n");
+		return (1);
+	}
+	return (0);
+}
+
+static void	init_philosopher_data(t_philo *philo, t_data *data, int i)
+{
+	philo[i].id = i;
+	philo[i].nb_meal = 0;
+	philo[i].save_time_eat = get_time();
+	philo[i].data = data;
+	philo[i].left_fork_mutex = &data->forks[i];
+	philo[i].right_fork_mutex = &data->forks[(i + 1) % data->nb_philo];
+}
+
+int	init_philo(t_data *data, t_philo **philo)
+{
+	int	i;
+
+	i = 0;
+	if (allocate_philosophers(data, philo) != 0)
+		return (1);
+	while (i < data->nb_philo)
+	{
+		init_philosopher_data(*philo, data, i);
+		i++;
+	}
+	return (0);
+}
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   main.c                                             :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/05/28 17:06:11 by paboute           #+#    #+#             */
+/*   Updated: 2025/05/29 11:47:12 by paboute          ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
+#include "philo.h"
+
+static void cleanup_data(t_data *data)
+{
+	int i;
+	i = 0;
+
+	while (i < data->nb_philo)
+	{
+		pthread_mutex_destroy(&data->forks[i]);
+		i++;
+	}
+	free(data->forks);
+	pthread_mutex_destroy(&data->write_mutex);
+}
+static int start_main(int argc, char **argv, t_data *data, t_philo **philo)
+{
+	if (argc != 5 && argc != 6)
+	{
+		printf("%s nb_philo ttdie tteat ttsleep [nb_must_eat]\n", argv[0]);
+		return (1);
+	}
+	if (parse_args(argc, argv, data) != 0)
+		return (1);
+	if (init_data(data) != 0)
+		return (1);
+	if (init_philo(data, philo) != 0)
+	{
+		cleanup_data(data);
+		return (1);
+	}
+	return (0);
+}
+
+int main(int argc, char **argv)
+{
+	t_data data;
+	t_philo *philo;
+
+	if (start_main(argc, argv, &data, &philo) != 0)
+		return (1);
+	if (create_threads(&data, philo) != 0)
+	{
+		cleanup_data(&data);
+		free(philo);
+		return (1);
+	}
+	cleanup_data(&data);
+	free(philo);
+	return (0);
+}
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   parsing.c                                          :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/05/28 17:03:42 by paboute           #+#    #+#             */
+/*   Updated: 2025/05/28 17:03:44 by paboute          ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
+#include "philo.h"
+
+static int	is_positive_nb(int nb, char *error_msg)
+{
+	if (nb <= 0)
+	{
+		printf("Error: %s must be positive\n", error_msg);
+		return (0);
+	}
+	return (1);
+}
+
+static int	convert_args(char **argv, t_data *data)
+{
+	data->nb_philo = ft_atoi(argv[1]);
+	data->ttdie = ft_atoi(argv[2]);
+	data->tteat = ft_atoi(argv[3]);
+	data->ttsleep = ft_atoi(argv[4]);
+	if (!is_positive_nb(data->nb_philo, "Number of philosophers"))
+		return (1);
+	if (!is_positive_nb(data->ttdie, "Time to die"))
+		return (1);
+	if (!is_positive_nb(data->tteat, "Time to eat"))
+		return (1);
+	if (!is_positive_nb(data->ttsleep, "Time to sleep"))
+		return (1);
+	return (0);
+}
+
+static int	sixth_arg(int argc, char **argv, t_data *data)
+{
+	if (argc == 6)
+	{
+		data->nb_must_eat = ft_atoi(argv[5]);
+		if (!is_positive_nb(data->nb_must_eat, "Number of meals"))
+			return (1);
+	}
+	else
+		data->nb_must_eat = -1;
+	return (0);
+}
+
+int	parse_args(int argc, char **argv, t_data *data)
+{
+	if (convert_args(argv, data) != 0)
+		return (1);
+	if (sixth_arg(argc, argv, data) != 0)
+		return (1);
+	return (0);
+}
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   philo_action.c                                     :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/05/28 17:03:50 by paboute           #+#    #+#             */
+/*   Updated: 2025/05/28 17:05:59 by paboute          ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
+#include "philo.h"
+
+void	sleep_and_think(t_philo *philo)
+{
+	print_message(philo, "is sleeping");
+	ft_break(philo->data->ttsleep);
+	print_message(philo, "is thinking");
+}
+
+void	*action_of_philo(void *arg)
+{
+	t_philo	*philo;
+
+	philo = (t_philo *)arg;
+	if (philo->data->nb_philo == 1)
+	{
+		print_message(philo, "has taken a fork");
+		ft_break(philo->data->ttdie);
+		return (NULL);
+	}
+	while (!philo->data->is_finish)
+	{
+		if (eat(philo) != 0)
+			break ;
+		if (philo->data->is_finish)
+			break ;
+		sleep_and_think(philo);
+	}
+	return (NULL);
+}
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   thread.c                                           :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/05/28 17:20:00 by paboute           #+#    #+#             */
+/*   Updated: 2025/05/28 17:46:53 by paboute          ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
+#include "philo.h"
+
+void	wait_all_threads(t_data *data, t_philo *philo)
+{
+	int	i;
+
+	i = 0;
+	while (i < data->nb_philo)
+	{
+		pthread_join(philo[i].thread_id, NULL);
+		i++;
+	}
+	i = 0;
+	while (i < data->nb_philo)
+	{
+		pthread_join(philo[i].thread_check_id, NULL);
+		i++;
+	}
+}
+
+void	*supervising_death(void *arg)
+{
+	t_philo	*philo;
+
+	philo = (t_philo *)arg;
+	while (!philo->data->is_finish)
+	{
+		if (get_time() - philo->save_time_eat > philo->data->ttdie)
+		{
+			print_message(philo, "died");
+			philo->data->is_finish = 1;
+			break ;
+		}
+		ft_break(1);
+	}
+	return (NULL);
+}
+
+int	create_threads(t_data *data, t_philo *philo)
+{
+	int	i;
+
+	i = 0;
+	while (i < data->nb_philo)
+	{
+		if (pthread_create(&philo[i].thread_id,
+				NULL, action_of_philo, &philo[i]) != 0)
+		{
+			printf("Error: Failed to create thread for philosopher %d\n", i);
+			return (1);
+		}
+		i++;
+	}
+	i = 0;
+	while (i < data->nb_philo)
+	{
+		if (pthread_create(&philo[i].thread_check_id,
+				NULL, supervising_death, &philo[i]) != 0)
+			return (1);
+		i++;
+	}
+	wait_all_threads(data, philo);
+	return (0);
+}
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   utils.c                                            :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/05/28 17:07:30 by paboute           #+#    #+#             */
+/*   Updated: 2025/05/28 17:07:32 by paboute          ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
+#include "philo.h"
+
+void	print_message(t_philo *philo, char *message)
+{
+	long	time;
+
+	pthread_mutex_lock(&philo->data->write_mutex);
+	if (!philo->data->is_finish)
+	{
+		time = get_time() - philo->data->time_start;
+		printf("%ld %d %s\n", time, philo->id + 1, message);
+	}
+	pthread_mutex_unlock(&philo->data->write_mutex);
+}
+
+long	get_time(void)
+{
+	struct timeval	tv;
+	long			ms;
+
+	gettimeofday(&tv, NULL);
+	ms = tv.tv_sec * 1000;
+	ms += tv.tv_usec / 1000;
+	return (ms);
+}
+
+int	ft_atoi(char *str)
+{
+	int	i;
+	int	result;
+
+	i = 0;
+	result = 0;
+	while (str[i] == ' ' || str[i] == '\t')
+		i++;
+	while (str[i] >= '0' && str[i] <= '9')
+	{
+		result = result * 10;
+		result += str[i] - '0';
+		i++;
+	}
+	return (result);
+}
+
+void	ft_break(int ms)
+{
+	long	start;
+
+	start = get_time();
+	while (get_time() - start < ms)
+		usleep(100);
+}
