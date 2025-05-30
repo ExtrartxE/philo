@@ -6,7 +6,7 @@
 /*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/05/28 17:07:30 by paboute           #+#    #+#             */
-/*   Updated: 2025/05/30 13:21:47 by paboute          ###   ########.fr       */
+/*   Updated: 2025/05/30 16:13:12 by paboute          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,6 +16,7 @@ void	print_message(t_philo *philo, char *message)
 {
 	long	time;
 
+	time = 0;
 	pthread_mutex_lock(&philo->data->write_mutex);
 	if (!philo->data->is_finish)
 	{
@@ -43,22 +44,38 @@ int	ft_atoi(char *str)
 
 	i = 0;
 	result = 0;
-	while (str[i] == ' ' || str[i] == '\t')
+	while (str[i] == ' ' || str[i] == '\t' || str[i] == '\n'
+		|| str[i] == '\r' || str[i] == '\f' || str[i] == '\v')
 		i++;
+	if (str[i] == '+')
+		i++;
+	else if (str[i] == '-')
+		return (-1);
+	if (!str[i] || str[i] < '0' || str[i] > '9')
+		return (-1);
 	while (str[i] >= '0' && str[i] <= '9')
 	{
-		result = result * 10;
-		result += str[i] - '0';
+		if (result > (2147483647 - (str[i] - '0')) / 10)
+			return (-1);
+		result = result * 10 + (str[i] - '0');
 		i++;
 	}
+	if (str[i] != '\0')
+		return (-1);
 	return (result);
 }
 
 void	ft_break(int ms)
 {
 	long	start;
+	long	elapsed;
 
 	start = get_time();
-	while (get_time() - start < ms)
-		usleep(100);
+	while ((elapsed = get_time() - start) < ms)
+	{
+		if (ms - elapsed > 10)
+			usleep(1000);
+		else
+			usleep(100);  // Plus précis pour les dernières millisecondes
+	}
 }

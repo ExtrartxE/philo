@@ -6,25 +6,31 @@
 /*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/05/28 17:06:11 by paboute           #+#    #+#             */
-/*   Updated: 2025/05/29 12:28:48 by paboute          ###   ########.fr       */
+/*   Updated: 2025/05/30 16:54:16 by paboute          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "philo.h"
 
-static void cleanup_data(t_data *data)
+static void cleanup_data(t_data *data, t_philo *philo)
 {
-	int i;
-	i = 0;
-
-	while (i < data->nb_philo)
-	{
-		pthread_mutex_destroy(&data->forks[i]);
-		i++;
-	}
-	free(data->forks);
-	pthread_mutex_destroy(&data->write_mutex);
+    int i;
+    
+    if (data->forks)
+    {
+        i = 0;
+        while (i < data->nb_philo)
+        {
+            pthread_mutex_destroy(&data->forks[i]);
+            i++;
+        }
+        free(data->forks);
+    }
+    pthread_mutex_destroy(&data->write_mutex);
+    if (philo)
+        free(philo);
 }
+
 static int start_main(int argc, char **argv, t_data *data, t_philo **philo)
 {
 	if (argc != 5 && argc != 6)
@@ -38,7 +44,7 @@ static int start_main(int argc, char **argv, t_data *data, t_philo **philo)
 		return (1);
 	if (init_philo(data, philo) != 0)
 	{
-		cleanup_data(data);
+		cleanup_data(data, *philo);
 		return (1);
 	}
 	return (0);
@@ -53,11 +59,9 @@ int main(int argc, char **argv)
 		return (1);
 	if (create_threads(&data, philo) != 0)
 	{
-		cleanup_data(&data);
-		free(philo);
+		cleanup_data(&data, philo);
 		return (1);
 	}
-	cleanup_data(&data);
-	free(philo);
+	cleanup_data(&data, philo);
 	return (0);
 }

@@ -6,7 +6,7 @@
 /*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/05/28 17:06:07 by paboute           #+#    #+#             */
-/*   Updated: 2025/05/30 13:24:44 by paboute          ###   ########.fr       */
+/*   Updated: 2025/05/30 13:38:54 by paboute          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -43,11 +43,13 @@ int	eat(t_philo *philo)
 	philo->nb_meal++;
 	release_forks(philo);
 	if (philo->data->nb_must_eat != -1
-		&& philo->nb_meal >= philo->data->nb_must_eat)
+	&& philo->nb_meal >= philo->data->nb_must_eat)
 	{
+		pthread_mutex_lock(&philo->data->write_mutex);
 		philo->data->finish_eat++;
 		if (philo->data->finish_eat >= philo->data->nb_philo)
 			philo->data->is_finish = 1;
+		pthread_mutex_unlock(&philo->data->write_mutex);
 	}
 	return (0);
 }
