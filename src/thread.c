@@ -6,7 +6,7 @@
 /*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/05/28 17:20:00 by paboute           #+#    #+#             */
-/*   Updated: 2025/05/30 16:50:01 by paboute          ###   ########.fr       */
+/*   Updated: 2025/05/30 23:15:47 by paboute          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -44,9 +44,8 @@ void	*supervising_death(void *arg)
 			pthread_mutex_unlock(&philo->data->write_mutex);
 			break ;
 		}
-		last_eat_time = philo->save_time_eat;  // Lecture sécurisée
+		last_eat_time = philo->save_time_eat;
 		pthread_mutex_unlock(&philo->data->write_mutex);
-		
 		if (get_time() - last_eat_time > philo->data->ttdie)
 		{
 			print_message(philo, "died");
@@ -55,30 +54,34 @@ void	*supervising_death(void *arg)
 			pthread_mutex_unlock(&philo->data->write_mutex);
 			break ;
 		}
-		usleep(1000);  // Plus efficace que ft_break(1)
+		usleep(1000);
 	}
 	return (NULL);
 }
 
-int create_threads(t_data *data, t_philo *philo)
+int	create_threads(t_data *data, t_philo *philo)
 {
-    int i;
+	int	i;
 
-    i = 0;
-    while (i < data->nb_philo)
-    {
-        if (pthread_create(&philo[i].thread_id, NULL, action_of_philo, &philo[i]) != 0)
-        {
-            printf("Error: Failed to create thread for philosopher %d\n", i);
-            return (1);
-        }
-        if (pthread_create(&philo[i].thread_check_id, NULL, supervising_death, &philo[i]) != 0)
-        {
-            printf("Error: Failed to create supervisor thread for philosopher %d\n", i);
-            return (1);
-        }
-        i++;
-    }
-    wait_all_threads(data, philo);
-    return (0);
+	i = 0;
+	while (i < data->nb_philo)
+	{
+		if (pthread_create(&philo[i].thread_id,
+				NULL, action_of_philo, &philo[i]) != 0)
+		{
+			printf("Error: Failed to create thread"
+				"for philosopher %d\n", i);
+			return (1);
+		}
+		if (pthread_create(&philo[i].thread_check_id,
+				NULL, supervising_death, &philo[i]) != 0)
+		{
+			printf("Error: Failed to create supervisor"
+				"thread for philosopher %d\n", i);
+			return (1);
+		}
+		i++;
+	}
+	wait_all_threads(data, philo);
+	return (0);
 }

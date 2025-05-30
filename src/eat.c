@@ -6,26 +6,29 @@
 /*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/05/28 17:06:07 by paboute           #+#    #+#             */
-/*   Updated: 2025/05/30 13:38:54 by paboute          ###   ########.fr       */
+/*   Updated: 2025/05/30 23:25:09 by paboute          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "philo.h"
 
-static int take_forks(t_philo *philo)
+static int	take_forks(t_philo *philo)
 {
-    if (philo->id % 2 == 0) {
-        pthread_mutex_lock(philo->left_fork_mutex);
-        print_message(philo, "has taken a fork");
-        pthread_mutex_lock(philo->right_fork_mutex);
-        print_message(philo, "has taken a fork");
-    } else {
-        pthread_mutex_lock(philo->right_fork_mutex);
-        print_message(philo, "has taken a fork");
-        pthread_mutex_lock(philo->left_fork_mutex);
-        print_message(philo, "has taken a fork");
-    }
-    return (0);
+	if (philo->id % 2 == 0)
+	{
+		pthread_mutex_lock(philo->left_fork_mutex);
+		print_message(philo, "has taken a fork");
+		pthread_mutex_lock(philo->right_fork_mutex);
+		print_message(philo, "has taken a fork");
+	}
+	else
+	{
+		pthread_mutex_lock(philo->right_fork_mutex);
+		print_message(philo, "has taken a fork");
+		pthread_mutex_lock(philo->left_fork_mutex);
+		print_message(philo, "has taken a fork");
+	}
+	return (0);
 }
 
 static void	release_forks(t_philo *philo)
@@ -43,7 +46,7 @@ int	eat(t_philo *philo)
 	philo->nb_meal++;
 	release_forks(philo);
 	if (philo->data->nb_must_eat != -1
-	&& philo->nb_meal >= philo->data->nb_must_eat)
+		&& philo->nb_meal >= philo->data->nb_must_eat)
 	{
 		pthread_mutex_lock(&philo->data->write_mutex);
 		philo->data->finish_eat++;

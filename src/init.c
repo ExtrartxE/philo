@@ -6,7 +6,7 @@
 /*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/05/28 17:03:46 by paboute           #+#    #+#             */
-/*   Updated: 2025/05/30 16:52:00 by paboute          ###   ########.fr       */
+/*   Updated: 2025/05/30 18:45:34 by paboute          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -67,20 +67,20 @@ static int	init_fork_mutex(t_data *data)
 	return (0);
 }
 
-int init_data(t_data *data)
+int	init_data(t_data *data)
 {
-    data->time_start = get_time();
-    if (init_and_write_mutex(data) != 0)
-        return (1);
-    if (allocate_memory_forks(data) != 0)
-    {
-        pthread_mutex_destroy(&data->write_mutex);
-        return (1);
-    }
-    if (init_fork_mutex(data) != 0)
-    {
-        pthread_mutex_destroy(&data->write_mutex);
-        return (1);
-    }
-    return (0);
+	data->time_start = get_time();
+	if (init_and_write_mutex(data) != 0)
+		return (1);
+	if (allocate_memory_forks(data) != 0)
+	{
+		pthread_mutex_destroy(&data->write_mutex);
+		return (1);
+	}
+	if (init_fork_mutex(data) != 0)
+	{
+		pthread_mutex_destroy(&data->write_mutex);
+		return (1);
+	}
+	return (0);
 }
