@@ -5,8 +5,8 @@
 /*                                                    +:+ +:+         +:+     */
 /*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/05/28 17:03:50 by paboute           #+#    #+#             */
-/*   Updated: 2025/05/29 12:29:31 by paboute          ###   ########.fr       */
+/*   Created: 2025/05/30 13:21:36 by paboute           #+#    #+#             */
+/*   Updated: 2025/05/30 13:21:37 by paboute          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -30,12 +30,24 @@ void	*action_of_philo(void *arg)
 		ft_break(philo->data->ttdie);
 		return (NULL);
 	}
-	while (!philo->data->is_finish)
+	while (1)
 	{
+		pthread_mutex_lock(&philo->data->write_mutex);
+		if (philo->data->is_finish)
+		{
+			pthread_mutex_unlock(&philo->data->write_mutex);
+			break ;
+		}
+		pthread_mutex_unlock(&philo->data->write_mutex);
 		if (eat(philo) != 0)
 			break ;
+		pthread_mutex_lock(&philo->data->write_mutex);
 		if (philo->data->is_finish)
+		{
+			pthread_mutex_unlock(&philo->data->write_mutex);
 			break ;
+		}
+		pthread_mutex_unlock(&philo->data->write_mutex);
 		sleep_and_think(philo);
 	}
 	return (NULL);

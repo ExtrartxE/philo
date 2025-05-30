@@ -6,7 +6,7 @@
 /*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/05/28 17:20:00 by paboute           #+#    #+#             */
-/*   Updated: 2025/05/29 12:29:49 by paboute          ###   ########.fr       */
+/*   Updated: 2025/05/30 12:22:41 by paboute          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -35,12 +35,22 @@ void	*supervising_death(void *arg)
 	t_philo	*philo;
 
 	philo = (t_philo *)arg;
-	while (!philo->data->is_finish)
+	while (1)
 	{
+		pthread_mutex_lock(&philo->data->write_mutex);
+		if (philo->data->is_finish)
+		{
+			pthread_mutex_unlock(&philo->data->write_mutex);
+			break ;
+		}
+		pthread_mutex_unlock(&philo->data->write_mutex);
+		
 		if (get_time() - philo->save_time_eat > philo->data->ttdie)
 		{
 			print_message(philo, "died");
+			pthread_mutex_lock(&philo->data->write_mutex);
 			philo->data->is_finish = 1;
+			pthread_mutex_unlock(&philo->data->write_mutex);
 			break ;
 		}
 		ft_break(1);
