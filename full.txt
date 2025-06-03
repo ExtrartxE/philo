@@ -6,28 +6,61 @@
 /*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/05/28 17:06:07 by paboute           #+#    #+#             */
-/*   Updated: 2025/05/30 18:47:48 by paboute          ###   ########.fr       */
+/*   Updated: 2025/05/31 00:17:04 by paboute          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "philo.h"
 
+static int	is_simulation_finished(t_philo *philo)
+{
+	int	finished;
+
+	pthread_mutex_lock(&philo->data->write_mutex);
+	finished = philo->data->is_finish;
+	pthread_mutex_unlock(&philo->data->write_mutex);
+	return (finished);
+}
+
+static int	take_forks_even(t_philo *philo)
+{
+	pthread_mutex_lock(philo->left_fork_mutex);
+	if (is_simulation_finished(philo) == 1)
+	{
+		pthread_mutex_unlock(philo->left_fork_mutex);
+		return (1);
+	}
+	print_message(philo, "has taken a fork");
+	pthread_mutex_lock(philo->right_fork_mutex);
+	if (is_simulation_finished(philo) == 1)
+	{
+		pthread_mutex_unlock(philo->right_fork_mutex);
+		pthread_mutex_unlock(philo->left_fork_mutex);
+		return (1);
+	}
+	print_message(philo, "has taken a fork");
+	return (0);
+}
+
 static int	take_forks(t_philo *philo)
 {
-	if (philo->id % 2 == 0)
+	if ((philo->id % 2) == 0)
+		return (take_forks_even(philo));
+	pthread_mutex_lock(philo->right_fork_mutex);
+	if (is_simulation_finished(philo) == 1)
 	{
-		pthread_mutex_lock(philo->left_fork_mutex);
-		print_message(philo, "has taken a fork");
-		pthread_mutex_lock(philo->right_fork_mutex);
-		print_message(philo, "has taken a fork");
+		pthread_mutex_unlock(philo->right_fork_mutex);
+		return (1);
 	}
-	else
+	print_message(philo, "has taken a fork");
+	pthread_mutex_lock(philo->left_fork_mutex);
+	if (is_simulation_finished(philo) == 1)
 	{
-		pthread_mutex_lock(philo->right_fork_mutex);
-		print_message(philo, "has taken a fork");
-		pthread_mutex_lock(philo->left_fork_mutex);
-		print_message(philo, "has taken a fork");
+		pthread_mutex_unlock(philo->left_fork_mutex);
+		pthread_mutex_unlock(philo->right_fork_mutex);
+		return (1);
 	}
+	print_message(philo, "has taken a fork");
 	return (0);
 }
 
@@ -39,21 +72,29 @@ static void	release_forks(t_philo *philo)
 
 int	eat(t_philo *philo)
 {
-	take_forks(philo);
+	int	finish;
+
+	finish = take_forks(philo);
+	if (finish != 0)
+		return (1);
 	print_message(philo, "is eating");
+	pthread_mutex_lock(&philo->time_mutex);
 	philo->save_time_eat = get_time();
+	pthread_mutex_unlock(&philo->time_mutex);
 	ft_break(philo->data->tteat);
 	philo->nb_meal++;
-	release_forks(philo);
-	if (philo->data->nb_must_eat != -1
-		&& philo->nb_meal >= philo->data->nb_must_eat)
+	if (philo->data->nb_must_eat != -1)
 	{
-		pthread_mutex_lock(&philo->data->write_mutex);
-		philo->data->finish_eat++;
-		if (philo->data->finish_eat >= philo->data->nb_philo)
-			philo->data->is_finish = 1;
-		pthread_mutex_unlock(&philo->data->write_mutex);
+		if (philo->nb_meal >= philo->data->nb_must_eat)
+		{
+			pthread_mutex_lock(&philo->data->write_mutex);
+			philo->data->finish_eat++;
+			if (philo->data->finish_eat >= philo->data->nb_philo)
+				philo->data->is_finish = 1;
+			pthread_mutex_unlock(&philo->data->write_mutex);
+		}
 	}
+	release_forks(philo);
 	return (0);
 }
 /* ************************************************************************** */
@@ -150,7 +191,7 @@ int	init_data(t_data *data)
 /*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/05/28 17:06:02 by paboute           #+#    #+#             */
-/*   Updated: 2025/05/30 18:45:10 by paboute          ###   ########.fr       */
+/*   Updated: 2025/05/31 00:10:28 by paboute          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -175,6 +216,7 @@ static void	init_philosopher_data(t_philo *philo, t_data *data, int i)
 	philo[i].data = data;
 	philo[i].left_fork_mutex = &data->forks[i];
 	philo[i].right_fork_mutex = &data->forks[(i + 1) % data->nb_philo];
+	pthread_mutex_init(&philo[i].time_mutex, NULL);
 }
 
 int	init_philo(t_data *data, t_philo **philo)
@@ -199,7 +241,7 @@ int	init_philo(t_data *data, t_philo **philo)
 /*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/05/28 17:06:11 by paboute           #+#    #+#             */
-/*   Updated: 2025/05/30 18:44:34 by paboute          ###   ########.fr       */
+/*   Updated: 2025/05/30 23:48:12 by paboute          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -221,7 +263,15 @@ static void	cleanup_data(t_data *data, t_philo *philo)
 	}
 	pthread_mutex_destroy(&data->write_mutex);
 	if (philo)
+	{
+		i = 0;
+		while (i < data->nb_philo)
+		{
+			pthread_mutex_destroy(&philo[i].time_mutex);
+			i++;
+		}
 		free(philo);
+	}
 }
 
 static int	start_main(int argc, char **argv, t_data *data, t_philo **philo)
@@ -328,7 +378,7 @@ int	parse_args(int argc, char **argv, t_data *data)
 /*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/05/30 13:21:36 by paboute           #+#    #+#             */
-/*   Updated: 2025/05/30 23:19:22 by paboute          ###   ########.fr       */
+/*   Updated: 2025/05/30 23:53:54 by paboute          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -362,10 +412,8 @@ void	*action_of_philo(void *arg)
 		ft_break(philo->data->ttdie);
 		return (NULL);
 	}
-	while (1)
+	while (!is_simulation_finished(philo))
 	{
-		if (is_simulation_finished(philo))
-			break ;
 		if (eat(philo) != 0)
 			break ;
 		if (is_simulation_finished(philo))
@@ -382,7 +430,7 @@ void	*action_of_philo(void *arg)
 /*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/05/28 17:20:00 by paboute           #+#    #+#             */
-/*   Updated: 2025/05/30 23:15:47 by paboute          ###   ########.fr       */
+/*   Updated: 2025/05/31 00:17:53 by paboute          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -406,30 +454,46 @@ void	wait_all_threads(t_data *data, t_philo *philo)
 	}
 }
 
+static int	check_philo_death(t_philo *philo)
+{
+	long	last_eat_time;
+	long	current_time;
+
+	pthread_mutex_lock(&philo->time_mutex);
+	last_eat_time = philo->save_time_eat;
+	pthread_mutex_unlock(&philo->time_mutex);
+	current_time = get_time();
+	if ((current_time - last_eat_time) > philo->data->ttdie)
+	{
+		pthread_mutex_lock(&philo->data->write_mutex);
+		if (philo->data->is_finish == 0)
+		{
+			printf("%ld %d died\n",
+				current_time - philo->data->time_start, philo->id + 1);
+			philo->data->is_finish = 1;
+		}
+		pthread_mutex_unlock(&philo->data->write_mutex);
+		return (1);
+	}
+	return (0);
+}
+
 void	*supervising_death(void *arg)
 {
 	t_philo	*philo;
-	long	last_eat_time;
 
 	philo = (t_philo *)arg;
 	while (1)
 	{
 		pthread_mutex_lock(&philo->data->write_mutex);
-		if (philo->data->is_finish)
+		if (philo->data->is_finish == 1)
 		{
 			pthread_mutex_unlock(&philo->data->write_mutex);
 			break ;
 		}
-		last_eat_time = philo->save_time_eat;
 		pthread_mutex_unlock(&philo->data->write_mutex);
-		if (get_time() - last_eat_time > philo->data->ttdie)
-		{
-			print_message(philo, "died");
-			pthread_mutex_lock(&philo->data->write_mutex);
-			philo->data->is_finish = 1;
-			pthread_mutex_unlock(&philo->data->write_mutex);
+		if (check_philo_death(philo))
 			break ;
-		}
 		usleep(1000);
 	}
 	return (NULL);
@@ -440,20 +504,22 @@ int	create_threads(t_data *data, t_philo *philo)
 	int	i;
 
 	i = 0;
+	data->time_start = get_time();
 	while (i < data->nb_philo)
 	{
+		pthread_mutex_lock(&philo[i].time_mutex);
+		philo[i].save_time_eat = data->time_start;
+		pthread_mutex_unlock(&philo[i].time_mutex);
 		if (pthread_create(&philo[i].thread_id,
 				NULL, action_of_philo, &philo[i]) != 0)
 		{
-			printf("Error: Failed to create thread"
-				"for philosopher %d\n", i);
+			printf("Error: Failed to create thread %d\n", i);
 			return (1);
 		}
 		if (pthread_create(&philo[i].thread_check_id,
 				NULL, supervising_death, &philo[i]) != 0)
 		{
-			printf("Error: Failed to create supervisor"
-				"thread for philosopher %d\n", i);
+			printf("Error: Failed with thread %d\n", i);
 			return (1);
 		}
 		i++;
@@ -469,7 +535,7 @@ int	create_threads(t_data *data, t_philo *philo)
 /*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/05/28 17:07:30 by paboute           #+#    #+#             */
-/*   Updated: 2025/05/30 23:20:55 by paboute          ###   ########.fr       */
+/*   Updated: 2025/05/31 00:33:31 by paboute          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -537,10 +603,10 @@ void	ft_break(int ms)
 	elapsed = get_time() - start;
 	while (elapsed < ms)
 	{
-		if (ms - elapsed > 10)
-			usleep(1000);
+		if (ms - elapsed > 1)
+			usleep(500);
 		else
-			usleep(100);
+			usleep(50);
 		elapsed = get_time() - start;
 	}
 }
@@ -552,7 +618,7 @@ void	ft_break(int ms)
 /*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/05/28 17:06:20 by paboute           #+#    #+#             */
-/*   Updated: 2025/05/30 13:53:29 by paboute          ###   ########.fr       */
+/*   Updated: 2025/05/31 00:24:59 by paboute          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -565,10 +631,6 @@ void	ft_break(int ms)
 # include <pthread.h>
 # include <string.h>
 # include <sys/time.h>
-
-# define DIED 0
-# define EAT 1
-# define OTHER 2
 
 typedef struct s_data
 {
@@ -593,6 +655,7 @@ typedef struct s_philo
 	pthread_t		thread_check_id;
 	pthread_mutex_t	*left_fork_mutex;
 	pthread_mutex_t	*right_fork_mutex;
+	pthread_mutex_t	time_mutex;
 	t_data			*data;
 }	t_philo;
 

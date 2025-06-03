@@ -6,7 +6,7 @@
 /*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/05/28 17:07:30 by paboute           #+#    #+#             */
-/*   Updated: 2025/05/30 23:20:55 by paboute          ###   ########.fr       */
+/*   Updated: 2025/05/31 01:01:45 by paboute          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -68,16 +68,10 @@ int	ft_atoi(char *str)
 void	ft_break(int ms)
 {
 	long	start;
-	long	elapsed;
 
 	start = get_time();
-	elapsed = get_time() - start;
-	while (elapsed < ms)
+	while (get_time() - start < ms)
 	{
-		if (ms - elapsed > 10)
-			usleep(1000);
-		else
-			usleep(100);
-		elapsed = get_time() - start;
+		usleep(100);
 	}
 }

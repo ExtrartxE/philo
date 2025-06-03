@@ -6,7 +6,7 @@
 /*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/05/30 13:21:36 by paboute           #+#    #+#             */
-/*   Updated: 2025/05/30 23:19:22 by paboute          ###   ########.fr       */
+/*   Updated: 2025/05/30 23:53:54 by paboute          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -40,10 +40,8 @@ void	*action_of_philo(void *arg)
 		ft_break(philo->data->ttdie);
 		return (NULL);
 	}
-	while (1)
+	while (!is_simulation_finished(philo))
 	{
-		if (is_simulation_finished(philo))
-			break ;
 		if (eat(philo) != 0)
 			break ;
 		if (is_simulation_finished(philo))

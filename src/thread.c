@@ -6,7 +6,7 @@
 /*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/05/28 17:20:00 by paboute           #+#    #+#             */
-/*   Updated: 2025/05/30 23:15:47 by paboute          ###   ########.fr       */
+/*   Updated: 2025/05/31 00:53:08 by paboute          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -30,31 +30,47 @@ void	wait_all_threads(t_data *data, t_philo *philo)
 	}
 }
 
+static int	check_philo_death(t_philo *philo)
+{
+	long	last_eat_time;
+	long	current_time;
+
+	pthread_mutex_lock(&philo->time_mutex);
+	last_eat_time = philo->save_time_eat;
+	pthread_mutex_unlock(&philo->time_mutex);
+	current_time = get_time();
+	if ((current_time - last_eat_time) > philo->data->ttdie + 1)
+	{
+		pthread_mutex_lock(&philo->data->write_mutex);
+		if (philo->data->is_finish == 0)
+		{
+			printf("%ld %d died\n",
+				current_time - philo->data->time_start, philo->id + 1);
+			philo->data->is_finish = 1;
+		}
+		pthread_mutex_unlock(&philo->data->write_mutex);
+		return (1);
+	}
+	return (0);
+}
+
 void	*supervising_death(void *arg)
 {
 	t_philo	*philo;
-	long	last_eat_time;
 
 	philo = (t_philo *)arg;
 	while (1)
 	{
 		pthread_mutex_lock(&philo->data->write_mutex);
-		if (philo->data->is_finish)
+		if (philo->data->is_finish == 1)
 		{
 			pthread_mutex_unlock(&philo->data->write_mutex);
 			break ;
 		}
-		last_eat_time = philo->save_time_eat;
 		pthread_mutex_unlock(&philo->data->write_mutex);
-		if (get_time() - last_eat_time > philo->data->ttdie)
-		{
-			print_message(philo, "died");
-			pthread_mutex_lock(&philo->data->write_mutex);
-			philo->data->is_finish = 1;
-			pthread_mutex_unlock(&philo->data->write_mutex);
+		if (check_philo_death(philo))
 			break ;
-		}
-		usleep(1000);
+		usleep(500);
 	}
 	return (NULL);
 }
@@ -64,20 +80,22 @@ int	create_threads(t_data *data, t_philo *philo)
 	int	i;
 
 	i = 0;
+	data->time_start = get_time();
 	while (i < data->nb_philo)
 	{
+		pthread_mutex_lock(&philo[i].time_mutex);
+		philo[i].save_time_eat = data->time_start;
+		pthread_mutex_unlock(&philo[i].time_mutex);
 		if (pthread_create(&philo[i].thread_id,
 				NULL, action_of_philo, &philo[i]) != 0)
 		{
-			printf("Error: Failed to create thread"
-				"for philosopher %d\n", i);
+			printf("Error: Failed to create thread %d\n", i);
 			return (1);
 		}
 		if (pthread_create(&philo[i].thread_check_id,
 				NULL, supervising_death, &philo[i]) != 0)
 		{
-			printf("Error: Failed to create supervisor"
-				"thread for philosopher %d\n", i);
+			printf("Error: Failed with thread %d\n", i);
 			return (1);
 		}
 		i++;

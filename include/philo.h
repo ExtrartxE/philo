@@ -6,7 +6,7 @@
 /*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/05/28 17:06:20 by paboute           #+#    #+#             */
-/*   Updated: 2025/05/30 13:53:29 by paboute          ###   ########.fr       */
+/*   Updated: 2025/05/31 00:24:59 by paboute          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,10 +19,6 @@
 # include <pthread.h>
 # include <string.h>
 # include <sys/time.h>
-
-# define DIED 0
-# define EAT 1
-# define OTHER 2
 
 typedef struct s_data
 {
@@ -47,6 +43,7 @@ typedef struct s_philo
 	pthread_t		thread_check_id;
 	pthread_mutex_t	*left_fork_mutex;
 	pthread_mutex_t	*right_fork_mutex;
+	pthread_mutex_t	time_mutex;
 	t_data			*data;
 }	t_philo;
 

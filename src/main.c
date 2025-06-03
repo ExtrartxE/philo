@@ -6,7 +6,7 @@
 /*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/05/28 17:06:11 by paboute           #+#    #+#             */
-/*   Updated: 2025/05/30 18:44:34 by paboute          ###   ########.fr       */
+/*   Updated: 2025/05/30 23:48:12 by paboute          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -28,7 +28,15 @@ static void	cleanup_data(t_data *data, t_philo *philo)
 	}
 	pthread_mutex_destroy(&data->write_mutex);
 	if (philo)
+	{
+		i = 0;
+		while (i < data->nb_philo)
+		{
+			pthread_mutex_destroy(&philo[i].time_mutex);
+			i++;
+		}
 		free(philo);
+	}
 }
 
 static int	start_main(int argc, char **argv, t_data *data, t_philo **philo)

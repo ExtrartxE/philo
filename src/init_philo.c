@@ -6,7 +6,7 @@
 /*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/05/28 17:06:02 by paboute           #+#    #+#             */
-/*   Updated: 2025/05/30 18:45:10 by paboute          ###   ########.fr       */
+/*   Updated: 2025/05/31 00:10:28 by paboute          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -31,6 +31,7 @@ static void	init_philosopher_data(t_philo *philo, t_data *data, int i)
 	philo[i].data = data;
 	philo[i].left_fork_mutex = &data->forks[i];
 	philo[i].right_fork_mutex = &data->forks[(i + 1) % data->nb_philo];
+	pthread_mutex_init(&philo[i].time_mutex, NULL);
 }
 
 int	init_philo(t_data *data, t_philo **philo)
