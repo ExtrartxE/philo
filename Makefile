@@ -6,14 +6,14 @@
 #    By: paboute <paboute@student.s19.be>           +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2025/05/28 18:00:00 by paboute           #+#    #+#              #
-#    Updated: 2025/05/31 00:20:18 by paboute          ###   ########.fr        #
+#    Updated: 2025/06/04 14:35:06 by paboute          ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
 NAME	= philo
 
 CC		= cc
-CFLAGS	= -Wall -Wextra -Werror -Iinclude
+CFLAGS  = -Wall -Wextra -Werror -Iinclude
 
 SRCDIR	= src
 OBJDIR	= obj

@@ -6,20 +6,13 @@
 /*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/05/30 13:21:36 by paboute           #+#    #+#             */
-/*   Updated: 2025/05/30 23:53:54 by paboute          ###   ########.fr       */
+/*   Updated: 2025/06/05 02:43:33 by paboute          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "philo.h"
 
-void	sleep_and_think(t_philo *philo)
-{
-	print_message(philo, "is sleeping");
-	ft_break(philo->data->ttsleep);
-	print_message(philo, "is thinking");
-}
-
-static int	is_simulation_finished(t_philo *philo)
+int	is_simulation_finished(t_philo *philo)
 {
 	int	finished;
 
@@ -27,6 +20,14 @@ static int	is_simulation_finished(t_philo *philo)
 	finished = philo->data->is_finish;
 	pthread_mutex_unlock(&philo->data->write_mutex);
 	return (finished);
+}
+
+void	sleep_and_think(t_philo *philo)
+{
+	print_message(philo, "is sleeping");
+	ft_break(philo->data->ttsleep);
+	print_message(philo, "is thinking");
+	usleep(100);
 }
 
 void	*action_of_philo(void *arg)

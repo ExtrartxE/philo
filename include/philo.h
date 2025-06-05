@@ -6,7 +6,7 @@
 /*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/05/28 17:06:20 by paboute           #+#    #+#             */
-/*   Updated: 2025/05/31 00:24:59 by paboute          ###   ########.fr       */
+/*   Updated: 2025/06/05 02:26:20 by paboute          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -60,6 +60,8 @@ int		parse_args(int argc, char **argv, t_data *data);
 void	*action_of_philo(void *arg);
 void	sleep_and_think(t_philo *philo);
 int		eat(t_philo *philo);
+int		is_simulation_finished(t_philo *philo);
+
 //thread.c 
 int		create_threads(t_data *data, t_philo *philo);
 void	wait_all_threads(t_data *data, t_philo *philo);

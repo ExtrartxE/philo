@@ -6,7 +6,7 @@
 /*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/05/28 17:07:30 by paboute           #+#    #+#             */
-/*   Updated: 2025/05/31 01:01:45 by paboute          ###   ########.fr       */
+/*   Updated: 2025/06/04 14:23:33 by paboute          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,7 +16,6 @@ void	print_message(t_philo *philo, char *message)
 {
 	long	time;
 
-	time = 0;
 	pthread_mutex_lock(&philo->data->write_mutex);
 	if (!philo->data->is_finish)
 	{
@@ -68,10 +67,20 @@ int	ft_atoi(char *str)
 void	ft_break(int ms)
 {
 	long	start;
+	long	current;
+	long	remaining;
 
 	start = get_time();
-	while (get_time() - start < ms)
+	current = get_time();
+	while (current - start < ms)
 	{
-		usleep(100);
+		remaining = ms - (current - start);
+		if (remaining > 10)
+			usleep(5000);
+		else if (remaining > 1)
+			usleep(100);
+		else
+			usleep(10);
+		current = get_time();
 	}
 }
