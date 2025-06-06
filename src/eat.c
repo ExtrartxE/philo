@@ -6,7 +6,7 @@
 /*   By: paboute <paboute@student.s19.be>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/05/28 17:06:07 by paboute           #+#    #+#             */
-/*   Updated: 2025/06/05 02:26:06 by paboute          ###   ########.fr       */
+/*   Updated: 2025/06/06 19:49:53 by paboute          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -41,6 +41,9 @@ static int	take_forks(t_philo *philo)
 	pthread_mutex_t	*first;
 	pthread_mutex_t	*second;
 
+	pthread_mutex_lock(&philo->time_mutex);
+	philo->save_time_eat = get_time();
+	pthread_mutex_unlock(&philo->time_mutex);
 	first = philo->left_fork_mutex;
 	second = philo->right_fork_mutex;
 	if (philo->id % 2 == 0)
@@ -51,7 +54,10 @@ static int	take_forks(t_philo *philo)
 	if (lock_first_fork(philo, first))
 		return (1);
 	if (lock_second_fork(philo, second))
+	{
+		pthread_mutex_unlock(first);
 		return (1);
+	}
 	return (0);
 }
 
